@@ -76,6 +76,7 @@ export const saveCustomer = async (event: APIGatewayProxyEventV2) => {
 export const processCustomers = async (event: SQSEvent): Promise<SQSBatchResponse> => {
   const results = await Promise.allSettled(
     event.Records.map(async (record) => {
+      console.log(`processCustomers - received ${record.messageId}: ${record.body}`);
       const { customer, customerItems, admin } = JSON.parse(record.body);
       const items = [customerItems].flat().join(", ");
 

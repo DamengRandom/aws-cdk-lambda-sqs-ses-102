@@ -1,5 +1,5 @@
 {
-  "app": "npx tsc && npx tsx bin/aws-cdk-sqs-ses-102.ts",
+  "app": "npx tsc && npx tsx --env-file=.env bin/aws-cdk-sqs-ses-102.ts",
   "watch": {
     "include": [
       "**"

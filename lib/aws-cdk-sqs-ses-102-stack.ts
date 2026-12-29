@@ -8,6 +8,7 @@ import * as apigwv2 from "aws-cdk-lib/aws-apigatewayv2";
 import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
 import * as dynamodb from "aws-cdk-lib/aws-dynamodb";
 import * as iam from "aws-cdk-lib/aws-iam";
+import { NodejsFunction } from "aws-cdk-lib/aws-lambda-nodejs";
 
 export class AwsCdkSqsSes102Stack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
@@ -30,10 +31,12 @@ export class AwsCdkSqsSes102Stack extends cdk.Stack {
       reportBatchItemFailures: true,
     });
     // create lambda for processing customers from sqs queue
-    const processCustomersLambda = new lambda.Function(this, "ProcessCustomers", {
+    const processCustomersLambda = new NodejsFunction(this, "ProcessCustomers", {
       runtime: lambda.Runtime.NODEJS_LATEST,
-      code: lambda.Code.fromAsset(join(__dirname, "../lambdas")),
-      handler: "handler.processCustomers",
+      entry: join(__dirname, "../lambdas/handler.ts"),
+      handler: "processCustomers",
+      timeout: cdk.Duration.seconds(7),
+      environment: { ADMIN_EMAIL_ADDRESS: process.env.ADMIN_EMAIL_ADDRESS || "" },
     });
     // add/create event source to the saveCustomerLambda function so that lambda can pool to processCustomers
     processCustomersLambda.addEventSource(lambdaSQSEventSource);
@@ -58,16 +61,16 @@ export class AwsCdkSqsSes102Stack extends cdk.Stack {
       pointInTimeRecovery: false,
     });
     // create lambda for saving customers to dynamodb
-    const saveCustomerLambda = new lambda.Function(this, "SaveCustomerLambda", {
+    const saveCustomerLambda = new NodejsFunction(this, "SaveCustomerLambda", {
       runtime: lambda.Runtime.NODEJS_LATEST,
-      code: lambda.Code.fromAsset(join(__dirname, "../lambdas")),
-      handler: "handler.saveCustomer",
+      entry: join(__dirname, "../lambdas/handler.ts"),
+      handler: "saveCustomer",
       memorySize: 256, // 256MB for the memory control ~
       timeout: cdk.Duration.seconds(10), // 10 seconds for the timeout control ~
       environment: {
         CUSTOMERS_TABLE_NAME: customersTable.tableName,
         CUSTOMER_PROCESSING_QUEUE_URL: createCustomerQueue.queueUrl,
-        ADMIN_EMAIL: "damonlyka@gmail.com",
+        ADMIN_EMAIL_ADDRESS: process.env.ADMIN_EMAIL_ADDRESS || "",
       },
     });
     // add/create policy to the lambda role so that it can access dynamodb
